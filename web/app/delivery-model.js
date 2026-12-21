@@ -59,7 +59,29 @@ window.DeliveryModel = (() => {
     ['只做审核', '5'],
   ];
   const names = { 'scope-ok': '确认需求范围', 'plan-ok': '确认开发方案' };
+  function summaryGroups(items) {
+    const groups = { active: [], action: [], done: [] };
+    for (const r of items) {
+      const attention = Object.values(r.nodes || {}).some((n) =>
+        ['waiting_approval', 'pending_input', 'failed'].includes(n.status),
+      );
+      if (r.status === 'succeeded') groups.done.push(r);
+      else if (['cancelled', 'canceled', 'skipped'].includes(r.status)) continue;
+      else if (
+        attention ||
+        ['waiting', 'paused', 'failed', 'waiting_approval', 'pending_input', 'blocked'].includes(r.status)
+      )
+        groups.action.push(r);
+      else if (['running', 'queued', 'pending'].includes(r.status)) groups.active.push(r);
+    }
+    return groups;
+  }
   const states = {
+    ready: '待运行',
+    draft: '草稿',
+    pending_input: '待补充',
+    blocked: '受阻',
+    canceled: '已取消',
     succeeded: '已完成',
     waiting: '待确认',
     waiting_approval: '待确认',
@@ -321,6 +343,7 @@ window.DeliveryModel = (() => {
     workflow,
     importText,
     handoff,
+    summaryGroups,
     isDemo: (r) => r?.workflowSnapshot?.sandboxSnapshot?.profile?.driver === 'rehearsal',
   };
 })();

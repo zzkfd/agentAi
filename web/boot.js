@@ -1,15 +1,14 @@
 // Apply the language before paint and share it with requests and return pages.
 (() => {
   const root = document.documentElement;
-  const browserLanguage = typeof navigator === 'object' ? navigator.language : '';
+  // Chinese is the workspace default. A cookie alone may have been inferred
+  // by older clients. Preserve a deliberate choice from the language switch.
   const valid = value => value === 'en' || value === 'zh';
-  let lang = /^zh(?:-|$)/i.test(browserLanguage || '') ? 'zh' : 'en';
+  let lang = 'zh';
   try {
-    const cookie = (document.cookie || '').match(/(?:^|;\s*)loopforge_lang=(en|zh)(?:;|$)/)?.[1];
-    if (valid(cookie)) lang = cookie;
     const saved = localStorage.getItem('loopforge.lang');
     if (valid(saved)) lang = saved;
-  } catch (_) { /* Restricted storage still permits the browser language. */ }
+  } catch (_) { /* Restricted storage defaults to Chinese. */ }
   window.lfLanguageCookie = value => {
     if (!valid(value)) return;
     try {

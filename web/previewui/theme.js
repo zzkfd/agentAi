@@ -24,7 +24,7 @@
   };
   applyTheme(resolveInitialTheme());
 
-  let lang = /^zh(?:-|$)/i.test(navigator.language || '') ? 'zh' : 'en';
+  let lang = 'zh';
   try {
     const saved = localStorage.getItem('loopforge.lang');
     if (saved === 'en' || saved === 'zh') lang = saved;

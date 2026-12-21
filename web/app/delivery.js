@@ -81,7 +81,7 @@ window.deliveryDesk = (() => {
       )
       .join('');
   function status(s) {
-    return '<span class="fdx-state ' + esc(s) + '"><i></i>' + esc(m.states[s] || s) + '</span>';
+    return '<span class="fdx-state ' + esc(s) + '"><i></i>' + esc(m.states[s] || '状态待确认') + '</span>';
   }
   const isDemo = m.isDemo;
   const date = (t) =>
@@ -123,7 +123,8 @@ window.deliveryDesk = (() => {
         return;
       }
       readConfig();
-      mode = 'task';
+      mode = 'overview';
+      filter = 'all';
       message = '';
       await refresh();
     } catch (e) {
@@ -132,15 +133,25 @@ window.deliveryDesk = (() => {
   }
   async function refresh(id) {
     clearTimeout(timer);
-    const v = ++version;
+    const v = ++version,
+      requestedMode = mode;
     const list = await get('runs?projectId=' + enc(project));
-    if (v !== version) return;
+    if (v !== version || requestedMode !== mode) return;
     history = list
       .filter((r) => /^(practice|delivery)-/.test(r.workflowId))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    if (mode === 'overview') {
+      render();
+      if (history.some((x) => ['queued', 'running'].includes(x.status))) {
+        timer = setTimeout(() => {
+          if (mode === 'overview' && state.currentView === 'delivery' && !busy) refresh().catch(error);
+        }, 6000);
+      }
+      return;
+    }
     const selected = history.find((r) => r.id === id) || history[0];
     const item = selected ? await get('runs/' + enc(selected.id)) : null;
-    if (v !== version) return;
+    if (v !== version || requestedMode !== mode) return;
     run = item;
     render();
     if (run && ['queued', 'running'].includes(run.status))
@@ -179,7 +190,7 @@ window.deliveryDesk = (() => {
         .filter((n) => n.type === 'script')
         .map((n) => '<pre>' + esc(n.script) + '</pre>')
         .join('') +
-      '<label>本次使用的仓库<select id="fdx-repo"><option value="">不挂载仓库</option>' +
+      '<label>本次使用的仓库<select id="fdx-repo"><option value="">暂不关联仓库</option>' +
       options(choices, repo) +
       '</select></label>' +
       '<p class="fdx-muted" id="fdx-preflight">运行前会检查执行环境。开发任务需先在项目配置里关联仓库。</p></div>' +
@@ -221,9 +232,199 @@ window.deliveryDesk = (() => {
     mode = 'task';
     await refresh(r.id);
   }
+  let filter = 'all',
+    guideStep = 0;
+  function line(action, id, heading, sub, right) {
+    return (
+      '<button type="button" class="desk-row" data-act="' +
+      action +
+      '" data-id="' +
+      esc(id) +
+      '"><span><strong>' +
+      esc(heading) +
+      '</strong><small>' +
+      esc(sub) +
+      '</small></span><span>' +
+      right +
+      icon('arrow', 16) +
+      '</span></button>'
+    );
+  }
+  function overview() {
+    const work = history.filter((x) => !x.workflowId.startsWith('practice-'));
+    const practice = history.filter((x) => x.workflowId.startsWith('practice-'));
+    const pending = drafts();
+    const groups = m.summaryGroups(work);
+    const tabs = [
+      ['draft', '待运行', pending.length, 'doc'],
+      ['active', '执行中', groups.active.length, 'play'],
+      ['action', '待处理', groups.action.length, 'clock'],
+      ['done', '已完成', groups.done.length, 'check'],
+    ];
+    const labels = {
+      draft: '待运行的需求',
+      active: '执行中的任务',
+      action: '需要你处理',
+      done: '已完成的任务',
+      all: '项目任务',
+    };
+    const items =
+      filter === 'draft' || filter === 'all'
+        ? pending.map((w) =>
+            line(
+              'prepared',
+              w.id,
+              w.name,
+              w.nodes.length + ' 个节点 · 选择仓库并检查运行环境',
+              status(w.status === 'draft' ? 'draft' : 'ready'),
+            ),
+          )
+        : [];
+    const list = filter === 'draft' ? [] : filter === 'all' ? work : groups[filter];
+    for (const r of list) {
+      const nodes = r.workflowSnapshot?.nodes || [];
+      const step = nodes.find((n) =>
+        ['waiting_approval', 'pending_input', 'failed', 'running'].includes(r.nodes?.[n.id]?.status),
+      );
+      const finished = nodes.filter((n) => r.nodes?.[n.id]?.status === 'succeeded').length;
+      const desc = [
+        step?.name,
+        nodes.length ? finished + '/' + nodes.length + ' 个节点' : '',
+        date(r.updatedAt || r.createdAt),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      items.push(line('task', r.id, display(r), desc, status(r.status)));
+    }
+    const sample =
+      practice.find((r) => ['waiting', 'running', 'paused', 'queued'].includes(r.status)) || practice[0];
+    const sampleButton = sample
+      ? line(
+          'task',
+          sample.id,
+          sample.status === 'succeeded' ? '查看演练结果' : '查看演练进度',
+          display(sample),
+          status(sample.status),
+        )
+      : '';
+    const projectName = data.projects.find((x) => x.id === project)?.name || '当前项目';
+    const intro = [
+      '先分清必须做的内容、建议和待确认问题。你可以在这里退回需求，补充范围。',
+      '技术负责人写清前后端改动、数据表和风险。数据库和中间件检查可以单独开关。',
+      '列出接口地址、权限、参数和成功或失败的返回示例。',
+      '提前约定输入、预期和回归范围。开启开发前确认后，未通过就不会开始编码。',
+      '按确认的范围修改代码，并执行你提供的检查命令。需要关联仓库和可用的执行环境。',
+      '对照代码变更和测试结果找问题。需要修改时按配置退回开发，达到上限后停止自动返工。',
+      '在测试环境检查接口和数据变化。需要页面验证时，在流程配置中启用浏览器。',
+      '复跑用例，记录预期与实际结果。你可以下载验收包，或将本次记忆带入下一条需求。',
+    ];
+    return (
+      '<div class="fdx desk"><main class="desk-body">' +
+      '<header class="desk-title"><div><h1>研发工作台</h1><p>' +
+      esc(projectName) +
+      ' · 仅统计从本工作台发起的交付，演练单独展示</p></div><div class="fdx-actions">' +
+      btn('settings-flow', '流程配置', 'tune') +
+      btn('kit', '项目装配', 'box') +
+      btn('new', '新建需求', 'plus', true) +
+      '</div></header>' +
+      '<div class="fdx-msg" role="alert" ' +
+      (!message ? 'hidden' : '') +
+      '>' +
+      esc(message) +
+      '</div>' +
+      '<div class="desk-counters">' +
+      tabs
+        .map(
+          ([key, text, total, glyph]) =>
+            '<button class="desk-stat" data-act="filter" data-id="' +
+            key +
+            '" aria-pressed="' +
+            (filter === key) +
+            '"><span class="desk-glyph ' +
+            key +
+            '">' +
+            icon(glyph, 19) +
+            '</span><span>' +
+            text +
+            '</span><b>' +
+            total +
+            '</b></button>',
+        )
+        .join('') +
+      '</div>' +
+      '<div class="desk-grid"><section class="desk-card"><div class="fdx-between"><h3>' +
+      labels[filter] +
+      '</h3><div class="desk-tools">' +
+      (filter === 'all' ? '' : btn('filter', '全部任务')) +
+      btn('overview', '刷新', 'sync') +
+      '</div></div>' +
+      '<div class="desk-list">' +
+      (items.length
+        ? items.join('')
+        : '<div class="desk-none">' +
+          (filter === 'all'
+            ? '还没有项目任务。点「新建需求」导入文档，先生成草稿。'
+            : '目前没有这类任务。') +
+          '</div>') +
+      '</div></section>' +
+      '<section class="desk-card desk-practice"><div class="fdx-between"><h3>内置演练</h3><span>合成数据</span></div><p>用“下级机构自动授权”试跑审批、返工和回归。无需模型密钥，不修改项目代码。</p>' +
+      sampleButton +
+      btn('demo', sample ? '重新演练' : '开始演练', 'play') +
+      '</section></div>' +
+      '<section class="desk-card desk-steps"><div class="fdx-between"><h3>一个需求怎么交付</h3><small>完整研发示例 · 点击步骤查看分工</small></div>' +
+      '<div class="desk-strip">' +
+      m.steps
+        .map(
+          (s, i) =>
+            '<button data-act="explain" data-id="' +
+            i +
+            '" aria-pressed="' +
+            (guideStep === i) +
+            '"><span>0' +
+            (i + 1) +
+            '</span>' +
+            s[1] +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      '<div class="desk-intro"><b>' +
+      m.steps[guideStep][2] +
+      '</b><span>' +
+      intro[guideStep] +
+      '</span></div></section>' +
+      '<div class="desk-shortcuts">' +
+      [
+        ['projects', '项目配置', '关联代码仓库'],
+        ['tools', '执行工具', '配置模型凭据'],
+        ['assets', '规范和技能', '维护团队规则'],
+        ['agents', '角色定义', '管理角色与职责'],
+      ]
+        .map(
+          ([act, t, sub]) =>
+            '<button data-act="' +
+            act +
+            '"><strong>' +
+            t +
+            '</strong><small>' +
+            sub +
+            '</small>' +
+            icon('arrow') +
+            '</button>',
+        )
+        .join('') +
+      '</div>' +
+      '</main></div>'
+    );
+  }
   function render() {
+    if (mode === 'overview') {
+      root.innerHTML = overview();
+      return;
+    }
+
     root.innerHTML =
-      '<div class="fdx"><header class="fdx-head"><div><h1>研发交付</h1><span class="fdx-slash">/</span><select aria-label="项目" id="fdx-project">' +
+      '<div class="fdx"><header class="fdx-head"><div><button class="fdx-btn" data-act="overview">← 工作台</button><span class="fdx-slash">/</span><select aria-label="项目" id="fdx-project">' +
       options(data.projects, project) +
       '</select></div><div>' +
       btn('settings-flow', '流程配置', 'tune') +
@@ -387,7 +588,7 @@ window.deliveryDesk = (() => {
         '<div class="fdx-panel"><h3>' +
         esc(curr.name) +
         ' · ' +
-        esc(m.states[ns[curr.id].status]) +
+        esc(m.states[ns[curr.id].status] || '处理中') +
         '</h3><p>' +
         esc(ns[curr.id].error || ns[curr.id].activity || '正在处理') +
         '</p></div>';
@@ -478,7 +679,7 @@ window.deliveryDesk = (() => {
   }
   function newForm() {
     return (
-      '<h2>新建需求</h2><p class="fdx-muted">先生成草稿。在原生流程设计器中核对节点和执行环境，发布后才能运行。</p><label>需求名称<input id="fdx-title" maxlength="64" value="' +
+      '<h2>新建需求</h2><p class="fdx-muted">先填写或导入需求，再生成草稿。检查仓库和执行环境后，由你决定何时运行。</p><label>需求名称<input id="fdx-title" maxlength="64" value="' +
       esc(title) +
       '" placeholder="例如，新增角色后分配菜单权限"></label><label>需求原文<textarea id="fdx-brief" rows="7" placeholder="输入需求，或导入产品提供的 PRD 和需求清单。">' +
       esc(brief) +
@@ -607,7 +808,7 @@ window.deliveryDesk = (() => {
   }
   function kitForm() {
     return (
-      '<h2>项目装配</h2><p class="fdx-muted">选择浏览器授权的本地项目目录。使用当前流程生成一份通用 Skill，交给本地 AI 客户端使用。装配后无需保持工作台开启。</p><div class="fdx-panel"><h3>' +
+      '<h2>项目装配</h2><p class="fdx-muted">选择电脑上的项目文件夹。用当前流程生成一份通用技能文件，交给本地 AI 客户端使用。装配后无需保持工作台开启。</p><div class="fdx-panel"><h3>' +
       esc(m.presets[config.preset][0]) +
       '</h3><p>' +
       m
@@ -868,7 +1069,30 @@ window.deliveryDesk = (() => {
   async function handle(action, b) {
     message = '';
     capture();
-    clearTimeout(timer);
+    if (!['explain', 'filter'].includes(action)) clearTimeout(timer);
+    if (['overview', 'filter', 'explain'].includes(action)) {
+      mode = 'overview';
+      if (action === 'overview') {
+        filter = 'all';
+        await open();
+      } else {
+        if (action === 'filter') filter = b.dataset.id && filter !== b.dataset.id ? b.dataset.id : 'all';
+        if (action === 'explain') guideStep = Number(b.dataset.id);
+        const y = root.scrollTop;
+        render();
+        root.scrollTop = y;
+        if (action === 'explain') one('.desk-strip [aria-pressed="true"]')?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (action === 'tools') {
+      gotoCredential('executors');
+      return;
+    }
+    if (action === 'agents') {
+      switchView('agents');
+      return;
+    }
     if (action === 'new') {
       if (mode === 'prepared') {
         title = brief = check = fileNote = '';
@@ -927,6 +1151,10 @@ window.deliveryDesk = (() => {
       const a = run.artifacts.find((v) => v.id === b.dataset.id);
       download(a.path.split('/').pop(), await artifact(a));
     }
+    if (action === 'back' && mode !== 'memory') {
+      await open();
+      return;
+    }
     if (action === 'back' || action === 'task' || action === 'reload') {
       mode = 'task';
       await refresh(b.dataset.id || run?.id);
@@ -983,7 +1211,9 @@ window.deliveryDesk = (() => {
     busy = true;
     b.disabled = true;
     try {
+      const before = mode;
       await handle(b.dataset.act, b);
+      if (mode !== before || b.dataset.act === 'overview') root.scrollTop = 0;
     } catch (e) {
       error(e);
     } finally {

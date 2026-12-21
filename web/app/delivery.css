@@ -533,3 +533,327 @@ html[data-theme='dark'] .fdx {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Project dashboard */
+html[lang='zh-CN'] .lang-switch [data-lang-value='zh'] {
+  min-width: 44px;
+  white-space: nowrap;
+}
+@media (min-width: 980px) and (min-height: 585px) {
+  html[lang='zh-CN'] {
+    --rail-w: 76px;
+  }
+  html[lang='zh-CN'] #platformRail .rail-btn {
+    width: 66px !important;
+    height: 60px !important;
+    flex-direction: column;
+    gap: 6px !important;
+  }
+  html[lang='zh-CN'] #platformRail .rail-btn .rail-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 530;
+    line-height: 1.15;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+.desk-body {
+  max-width: 1290px;
+  margin: auto;
+  padding: 36px 42px 52px;
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.desk .desk-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.desk .desk-title h1 {
+  font-size: 25px;
+  line-height: 1.4;
+}
+.desk .desk-title p {
+  color: var(--fade);
+  margin-top: 7px;
+  font-size: 13px;
+}
+.desk .desk-title .fdx-actions {
+  margin: 0;
+}
+.desk-counters,
+.desk-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.desk .desk-stat,
+.desk-card,
+.desk-shortcuts button {
+  border: 1px solid var(--stroke);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+  box-shadow: 0 2px 4px #10173503;
+}
+.desk .desk-stat {
+  padding: 20px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  font-size: 14px;
+}
+.desk .desk-stat b {
+  margin-left: auto;
+  font-size: 25px;
+  font-weight: 610;
+  font-variant-numeric: tabular-nums;
+}
+.desk-glyph {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--fade);
+}
+.desk-glyph.active {
+  color: var(--brand);
+  background: var(--soft);
+}
+.desk-glyph.action {
+  color: var(--warn);
+  background: var(--tint);
+}
+.desk-glyph.done,
+.desk-practice > .fdx-between > span {
+  color: var(--green);
+  background: var(--good);
+}
+.desk .desk-stat:hover,
+.desk .desk-stat[aria-pressed='true'],
+.desk-shortcuts button:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+.desk-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+}
+.desk-card {
+  padding: 22px 24px;
+}
+.desk-card h3 {
+  font-size: 16px;
+}
+.desk-card .fdx-btn {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.desk .desk-tools {
+  display: flex;
+  gap: 12px;
+}
+.desk .desk-tools button {
+  border: 0;
+  padding: 0;
+  min-height: 26px;
+  color: var(--brand);
+  font-size: 12px;
+  gap: 6px;
+}
+.desk-list {
+  margin-top: 14px;
+  max-height: 340px;
+  overflow: auto;
+}
+.desk .desk-row {
+  border-top: 1px solid var(--stroke);
+  text-align: left;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 17px 0;
+  border-radius: 0;
+}
+.desk .desk-row > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 4px;
+}
+.desk .desk-row > span:last-child {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--fade);
+}
+.desk .desk-row:hover strong,
+.desk .desk-row:hover svg {
+  color: var(--brand);
+}
+.desk .desk-row strong,
+.desk-shortcuts strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.desk .desk-none,
+.desk-practice p {
+  color: var(--fade);
+  font-size: 13px;
+  line-height: 1.8;
+}
+.desk .desk-none {
+  padding: 22px 0;
+  border-top: 1px solid var(--stroke);
+}
+.desk-practice > .fdx-between > span {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.desk-practice p {
+  margin: 10px 0 14px;
+}
+.desk-practice .desk-row {
+  padding: 12px 0 16px;
+}
+.desk-practice > .fdx-btn {
+  width: 100%;
+  color: var(--brand);
+  border-color: transparent;
+  background: var(--soft);
+}
+.desk-practice > .fdx-btn:hover {
+  border-color: var(--brand);
+}
+.desk-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin: 18px 0;
+  gap: 9px;
+}
+.desk-strip button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--sheet);
+  padding: 12px 3px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.desk-strip span {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fade);
+}
+.desk-strip button[aria-pressed='true'],
+.desk-strip button:hover {
+  background: var(--soft);
+  color: var(--brand);
+}
+.desk-strip button[aria-pressed='true'] span {
+  color: inherit;
+}
+.desk-intro {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.desk-intro b {
+  flex-shrink: 0;
+  color: var(--brand);
+}
+.desk-intro span {
+  color: var(--fade);
+}
+.desk-shortcuts button {
+  padding: 17px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px;
+  text-align: left;
+}
+.desk-shortcuts svg {
+  grid-area: 1/2/3/3;
+  align-self: center;
+  color: var(--fade);
+}
+@media (max-width: 1100px) {
+  .desk-body {
+    padding: 25px 20px;
+  }
+  .desk .desk-stat {
+    padding: 15px;
+    gap: 9px;
+  }
+  .desk-grid {
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .desk-strip {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .desk-counters,
+  .desk-shortcuts {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .desk-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .desk-card {
+    padding: 18px;
+  }
+}
+@media (max-width: 550px) {
+  .desk-body {
+    padding: 18px 12px;
+    gap: 14px;
+  }
+  .desk-strip {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .desk-glyph {
+    display: none;
+  }
+  .desk .desk-stat {
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  .desk .desk-title .fdx-actions {
+    gap: 5px;
+  }
+  .desk .desk-title .fdx-btn {
+    font-size: 12px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .desk-shortcuts button {
+    padding: 12px;
+  }
+  .desk-intro {
+    flex-direction: column;
+    gap: 5px;
+  }
+  .desk-card > .fdx-between {
+    flex-wrap: wrap;
+  }
+  .desk .desk-row {
+    flex-wrap: wrap;
+  }
+}

@@ -1743,7 +1743,7 @@ function nativeChatProjectId(){
   const chosen=new URL(location.href).searchParams.has('projectId')||!!localStorage.getItem('agentflow.activeProject');
   return chosen?($('#projectSwitcher')?.value||state.projectFilter||''):'';
 }
-let workbenchReturnProjectId;
+let workbenchReturnProjectId, returnToDelivery=false;
 let issueListSettingsReturn;
 function openChatInProject(projectId){
   rememberActiveProject(projectId);
@@ -1753,17 +1753,18 @@ async function returnToWorkbench({openChat=false}={}){
   if(!await confirmAssetLeave()||!await confirmDiscardProjectDraft())return;
   if(activeViewName()==='projects'&&projectAdminDirty())resetProjectAdminDetail();
   const issueList=issueListSettingsReturn;
+  const home=returnToDelivery&&!openChat?'delivery':'collaboration';
   const projectId=issueList?.projectId??workbenchReturnProjectId;
   const canRestore=projectId===''||(state.data.projects||[]).some(project=>project.id===projectId&&!project.restricted);
   if(canRestore){
     if(projectId&&projectId!==state.projectFilter&&!await selectProject(projectId))return;
-    if(openChat||projectId==='')openChatInProject(projectId);
+    if(openChat||(!returnToDelivery&&projectId===''))openChatInProject(projectId);
     else rememberActiveProject(projectId);
   }
-  workbenchReturnProjectId=undefined;
+  workbenchReturnProjectId=undefined;returnToDelivery=false;
   issueListSettingsReturn=undefined;
   if(issueList&&canRestore)restoreIssueListSettings(issueList);
-  switchView(issueList&&!openChat?'issues':'collaboration');
+  switchView(issueList&&!openChat?'issues':home);
 }
 function postNativeChatProject(frame){
   frame.contentWindow?.postMessage({type:'agentflow-project-context',projectId:nativeChatProjectId(),initial:true},location.origin);
@@ -2188,7 +2189,7 @@ function setSettingsSidebarExpanded(expanded,focusToggle=false){
     });
   }
 }
-function viewTitles(){return {delivery:'研发交付',management:'设置',collaboration:'AI 工作台',issues:'需求列表',aiSchedules:'定时任务',bots:'通道管理',assistant:'AI 助手',runs:'运行记录',approvals:'待我确认',sops:'流程模板',flow:'流程设计',agents:'角色定义',mcp:'能力资产',rules:'能力资产',skills:'能力资产',knowledge:'我的知识库',sandboxes:'沙箱管理',observability:'统计',projects:'项目配置',projectCredentials:'凭据管理',platform:'平台管理',runners:'执行机器',settings:'个人配置',access:'访问密钥',guide:'访问密钥',evolution:'RSI工作台'}}
+function viewTitles(){return {delivery:'研发工作台',management:'设置',collaboration:'AI 对话',issues:'需求列表',aiSchedules:'定时任务',bots:'通道管理',assistant:'AI 助手',runs:'运行记录',approvals:'待我确认',sops:'流程模板',flow:'流程设计',agents:'角色定义',mcp:'能力资产',rules:'能力资产',skills:'能力资产',knowledge:'我的知识库',sandboxes:'沙箱管理',observability:'统计',projects:'项目配置',projectCredentials:'凭据管理',platform:'平台管理',runners:'执行机器',settings:'个人配置',access:'访问密钥',guide:'访问密钥',evolution:'流程优化'}}
 // 从流程模板打开的流程设计）按 data-nav-match 高亮它们所属的入口。
 function settingsNavMatches(btn,name){return btn.dataset.view===name||String(btn.dataset.navMatch||'').split(/\s+/).includes(name)}
 const assetTypeGroups={capability:['mcp','rules','skills']};
@@ -2207,11 +2208,8 @@ function restoredView(){
   if(hash==='playbooks')return 'sops';
   if(hash==='management')return 'settings';
   if(titles[hash])return hash;
-  const saved=localStorage.getItem('agentflow.activeView');
-  if(saved==='playbooks')return 'sops';
-  if(saved==='management')return 'settings';
-  if(titles[saved]&&saved!=='dashboard')return saved;
-  return 'collaboration';
+  // A direct or post-login visit opens the delivery overview. Explicit links win.
+  return 'delivery';
 }
 function routePart(index){
   const raw=(location.hash||'').replace(/^#\/?/,'').split('?')[0];
@@ -2433,7 +2431,7 @@ function persistView(name,push=false){
 function switchView(name){
   $$('details.collab-settings').forEach(menu=>menu.open=false);
   const titles=viewTitles();
-  if(name==='dashboard')name='collaboration';
+  if(name==='dashboard')name='delivery';
   if(name==='access')name='guide';
   if(['assets','dockerfiles','environments'].includes(name))name='sandboxes';
   if(name==='playbooks')name='sops';
@@ -2456,13 +2454,14 @@ function switchView(name){
   // the workbench in the project shown there, never in one kept from an
   // earlier visit to settings.
   if(isSettingsManagementView(name)&&!settingsRouteApplying){
-    if(previous==='issues')issueListSettingsReturn=captureIssueListSettings();
+    if(previous==='issues'){returnToDelivery=false;issueListSettingsReturn=captureIssueListSettings()}
     else if(previous&&!isSettingsManagementView(previous)){
-      workbenchReturnProjectId=nativeChatProjectId();
+      returnToDelivery=previous==='delivery';
+      workbenchReturnProjectId=returnToDelivery?state.projectFilter:nativeChatProjectId();
       issueListSettingsReturn=undefined;
     }
   }else if(!isSettingsManagementView(name)&&isSettingsManagementView(previous)){
-    workbenchReturnProjectId=undefined;
+    workbenchReturnProjectId=undefined;returnToDelivery=false;
     issueListSettingsReturn=undefined;
   }
   if(previous==='projectCredentials'&&name!=='projectCredentials')closeProjectCredentialsPage();

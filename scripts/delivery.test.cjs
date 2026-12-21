@@ -80,3 +80,35 @@ test('label rehearsals from the actual frozen driver, never from a title or work
     false,
   );
 });
+
+test('workspace counts approvals before running states and leaves cancelled records in history', () => {
+  const groups = m.summaryGroups([
+    { status: 'succeeded' },
+    { status: 'queued' },
+    { status: 'running', nodes: { a: { status: 'waiting_approval' } } },
+    { status: 'failed' },
+    { status: 'cancelled' },
+  ]);
+  assert.equal(groups.done.length, 1);
+  assert.equal(groups.active.length, 1);
+  assert.equal(groups.action.length, 2);
+});
+test('Chinese is the default on an English browser, even with an old auto cookie', () => {
+  const vm = require('node:vm');
+  const code = require('node:fs').readFileSync(require.resolve('../web/boot.js'), 'utf8');
+  for (const [saved, expected] of [
+    [null, 'zh'],
+    ['en', 'en'],
+    ['zh', 'zh'],
+  ]) {
+    const document = { documentElement: { dataset: {} }, cookie: 'loopforge_lang=en' };
+    vm.runInNewContext(code, {
+      navigator: { language: 'en-US' },
+      document,
+      window: {},
+      localStorage: { getItem: () => saved },
+    });
+    assert.equal(document.documentElement.dataset.lang, expected);
+    assert.ok(document.cookie.includes('loopforge_lang=' + expected));
+  }
+});
