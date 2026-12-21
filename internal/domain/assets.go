@@ -211,7 +211,7 @@ func (p SandboxProfile) ValidateResourceLimits() error {
 // docker requires a Dockerfile, native carries only environment variables.
 func ValidateSandboxAssets(v SandboxProfile) error {
 	switch strings.TrimSpace(v.Driver) {
-	case SandboxDriverDocker, SandboxDriverNative, SandboxDriverSeatbelt, SandboxDriverBwrap:
+	case "rehearsal", SandboxDriverDocker, SandboxDriverNative, SandboxDriverSeatbelt, SandboxDriverBwrap:
 	case SandboxDriverLocal:
 		return fmt.Errorf("local 沙箱已移除，请改用 native 沙箱")
 	default:

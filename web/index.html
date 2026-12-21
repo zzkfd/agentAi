@@ -67,6 +67,7 @@
   <script src="/boot.js"></script>
   <script src="/i18n-en.js"></script>
   <script src="/i18n.js"></script>
+  <link rel="stylesheet" href="/app/delivery.css">
 </head>
 <body class="booting">
   <div id="bootLoader" class="boot-loader" role="status" aria-live="polite" aria-busy="true">
@@ -96,6 +97,10 @@
       </button>
 
       <!-- 3. 需求列表 -->
+      <button class="rail-btn nav" data-view="delivery" data-tooltip="研发交付" aria-label="研发交付">
+       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6v12l8 4 8-4V6l-8-4-8 4Zm0 0 8 4 8-4m-8 4v12M8 4l8 4"/></svg>
+       <span class="rail-label">研发交付</span>
+      </button>
       <button class="rail-btn nav" data-view="issues" data-tooltip="需求列表" aria-label="需求列表">
         <svg class="agent-icon harness-icon" data-icon="form" data-icon-motion="idle" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8"/><path class="form-fields" d="M8 12h8M8 16h5"/></svg>
         <span class="rail-label">需求列表</span>
@@ -409,6 +414,7 @@
     </section>
 
     <!-- 待我处理 -->
+    <section id="deliveryView" class="view page-view" aria-label="研发交付"></section>
     <section id="approvalsView" class="view page-view">
       <div class="page-heading approvals-heading">
         <div><p class="eyebrow">需要拍板</p><h1>待我确认</h1><p>流程跑到人工确认节点时会停在这里。你批准后继续，退回则按 LOOP 返工。</p></div>
@@ -1565,6 +1571,10 @@
   <script src="/app/evolution-story.js?v=20261125rsi7"></script>
   <script src="/app/evolution-home.js?v=20261125rsi8"></script>
   <script src="/app/evolution-sop.js?v=20261127rsi22"></script>
+  <script src="/app/delivery-zip.js"></script>
+  <script src="/app/delivery-guides.js"></script>
+  <script src="/app/delivery-model.js"></script>
+  <script src="/app/delivery.js"></script>
   <script src="/app/start.js"></script>
   </div>
   </div>

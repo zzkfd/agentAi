@@ -1,3 +1,17 @@
+# AgentAi · 研发交付
+
+基于腾讯 LoopForge v0.4.6 二次开发。左侧新入口「研发交付」把需求、方案、接口、测试、编码、审核、联调和回归放在同一条流程里。支持本地项目装配、审批、有限返工和项目记忆。
+
+**[打开使用说明与验收范围](docs/delivery.md)** · [开源资源](DELIVERY-NOTICES.md)
+
+从本仓库源码启动请执行 `./start.sh dev`，登录后打开 `/#/delivery`。点击「运行内置演练」可以使用合成数据体验 2 次人工确认和 1 次自动返工，无需模型密钥。
+
+![研发交付实测界面](docs/assets/delivery-report.png)
+
+---
+
+## 上游 LoopForge 说明
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/hero-zh-dark.svg">

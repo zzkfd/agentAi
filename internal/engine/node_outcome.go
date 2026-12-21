@@ -53,6 +53,21 @@ func shouldCommitNodeOutcome(r domain.Run, nr *domain.NodeRun, generation, attem
 	return nr.Attempt == attempt
 }
 
+// Keep repeated-failure checks opt-in. Human notes and failures from another gate
+// must never count as the previous automated verdict.
+func automaticFeedback(node domain.WorkflowNode, err error) string {
+	prefix := "节点失败自动打回："
+	if node.StopOnRepeat {
+		prefix = "节点失败自动打回 [" + node.ID + "]："
+	}
+	return prefix + err.Error()
+}
+
+func repeatedFailure(node domain.WorkflowNode, target *domain.NodeRun, err error) bool {
+	return node.StopOnRepeat && target != nil && target.ReworkCount > 0 &&
+		strings.TrimSpace(target.Feedback) == strings.TrimSpace(automaticFeedback(node, err))
+}
+
 func (e *Engine) nodeFailedAt(runID string, node domain.WorkflowNode, attempt, generation int, err error, allowReject bool) {
 	var rejectFrom NodeExpectation
 	configurationFailure := errors.Is(err, ErrWorkspaceControlConfiguration)
@@ -66,6 +81,12 @@ func (e *Engine) nodeFailedAt(runID string, node domain.WorkflowNode, attempt, g
 		nr.RecoveryState = domain.RunRecoveryForError(err)
 		nr.FinishedAt = time.Now().UTC()
 		reworkBudget := node.RejectTo != "" && r.Nodes[node.RejectTo] != nil && r.Nodes[node.RejectTo].ReworkCount >= max(1, node.MaxReworks)
+		if allowReject && repeatedFailure(node, r.Nodes[node.RejectTo], err) {
+			nr.Status = "failed"
+			nr.Error = "连续两轮返回相同错误，已停止自动返工。请检查后手动重试。\n" + nr.Error
+			e.event(r, node.ID, "node.failed", nr.Error)
+			return
+		}
 		if shouldRetryFailedAttempt(node, nr.Attempt, err) && !gateReworkReject(allowReject, nr) {
 			// The retry gets a clean workspace, so carry the concrete failure into
 			// {{feedback}} instead of making the next attempt rediscover it.
@@ -114,7 +135,7 @@ func (e *Engine) nodeFailedAt(runID string, node domain.WorkflowNode, attempt, g
 		if writeErr == nil {
 			rejectFrom.Status = "failed"
 		}
-		req := domain.RejectRequest{NodeID: node.ID, TargetID: node.RejectTo, Reason: "节点失败自动打回：" + err.Error()}
+		req := domain.RejectRequest{NodeID: node.ID, TargetID: node.RejectTo, Reason: automaticFeedback(node, err)}
 		if rejectErr := e.Reject(runID, req, rejectFrom); rejectErr != nil {
 			log.Printf("automatically reject run %s node %s: %v", runID, node.ID, rejectErr)
 		}

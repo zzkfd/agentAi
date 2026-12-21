@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"strings"
 	"sync/atomic"
 	"unicode/utf8"
@@ -179,6 +180,20 @@ func WriteArtifactInput(workspace, rel, digest string, source io.Reader) error {
 	defer base.Remove(temp)
 	if err := base.Chmod(temp, 0o444); err != nil {
 		return err
+	}
+	// Windows refuses replacing the read-only input from the previous step.
+	if goruntime.GOOS == "windows" {
+		if st, err := base.Lstat(target); err == nil && st.Mode().IsRegular() {
+			if err := base.Chmod(target, 0600); err != nil {
+				return err
+			}
+			if err := base.Rename(temp, target); err != nil {
+				_ = base.Chmod(target, 0444)
+				_ = base.Chmod(temp, 0600)
+				return err
+			}
+			return nil
+		}
 	}
 	return base.Rename(temp, target)
 }

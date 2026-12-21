@@ -526,6 +526,8 @@ func (s *managedSandbox) Exec(ctx context.Context, command CommandSpec, sink Eve
 // the caller in the unsupported-driver error.
 func createDriverSandbox(ctx context.Context, kind, id, workspace string, profile domain.SandboxProfile, requirements SandboxRequirements, dockerfile domain.DockerfileDefinition) (Sandbox, error) {
 	switch strings.TrimSpace(profile.Driver) {
+	case "rehearsal":
+		return &rehearsalSandbox{id: id, dir: workspace}, nil
 	case "", "local":
 		return &localSandbox{id: id, workspace: workspace, environment: profile.Environment}, nil
 	case "seatbelt":
